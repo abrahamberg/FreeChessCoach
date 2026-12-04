@@ -14,6 +14,7 @@ export const SLOW_FIRST_BATCH_MS = 30_000;
 export interface ReviewEngineSwitchDeps {
   device: AnalyzeBatch;
   server: AnalyzeBatch;
+  lookup?: (fens: string[], multiPv: number) => Promise<(EngineEval | null)[]>;
   now?: () => number;
 }
 
@@ -78,7 +79,16 @@ export class ReviewEngineSwitch {
         this.set({ engine: 'device', reason: 'server_unavailable' });
       }
     }
-    return this.onDevice(fens, multiPv);
+    const cached = this.deps.lookup ? await this.deps.lookup(fens, multiPv) : fens.map(() => null);
+    const misses = fens.flatMap((fen, i) => cached[i] ? [] : [fen]);
+    if (cached.some((entry) => entry !== null)) this.usedNow.add('server');
+    const searched = misses.length ? await this.onDevice(misses, multiPv) : [];
+    let next = 0;
+    return cached.map((entry, ply) => {
+      const result = entry ?? searched[next++];
+      if (!result) throw new Error('Missing engine result');
+      return { ...result, ply };
+    });
   };
 
   private async onDevice(fens: string[], multiPv: number): Promise<EngineEval[]> {

@@ -25,3 +25,6 @@ export const PublicReviewEngineResponseSchema = z.object({
   cached: z.number().int().nonnegative()
 });
 export type PublicReviewEngineResponse = z.infer<typeof PublicReviewEngineResponseSchema>;
+
+/** Index-only lookup; a null entry means the caller must search that position. */
+export const PublicReviewLookupResponseSchema = z.object({ evals: z.array(EngineEvalSchema.nullable()) });
