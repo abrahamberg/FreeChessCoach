@@ -1,12 +1,13 @@
 import { Chess } from 'chess.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { classifyLiveMove, cpToWords, mateToWords, toCpWhite, type EditableTree } from '@freechesscoach/chess-analysis';
+import { classifyLiveMove, cpToWords, mateToWords, toCpWhite, type EditableTree, type OpeningResolution } from '@freechesscoach/chess-analysis';
 import type { ClassifiedMoveDto, EngineEval, EngineLine } from '@freechesscoach/shared';
 import type { BoardArrow, BoardHighlight } from '../board/CoachBoard.js';
 import { candidateMoveHighlightFromColor } from '../board/candidateMoveColors.js';
 import { arrowsFromLines } from '../board/useExploreFeedback.js';
 import { useEngineLinesSource, type EngineLinesSource } from './engine-lines-source.js';
 import { reviewOrder } from './review-order.js';
+import { liveOpening } from './live-opening.js';
 
 export interface LiveReview {
   /** The engine's verdict on every move it has looked at, by node id. */
@@ -108,6 +109,8 @@ export function useLiveReview(tree: EditableTree, currentId: string | null, late
     drain();
   }, [drain]);
 
+  const openingById = useMemo(() => new Map(tree.nodes.map((node) => [node.id, liveOpening(tree, node.id)])), [tree]);
+
   const scored = useMemo(() => {
     const byId = new Map(tree.nodes.map((node) => [node.id, node]));
     const result: Record<string, ClassifiedMoveDto> = {};
@@ -116,14 +119,17 @@ export function useLiveReview(tree: EditableTree, currentId: string | null, late
       const before = lines.current.get(fenBefore);
       const after = lines.current.get(node.fenAfter);
       if (!before || !after) continue;
-      const key = `${fenBefore} ${node.san}`;
-      if (!rated.current.has(key)) rated.current.set(key, rate(fenBefore, node.san, node.fenAfter, before, after));
+      const context = openingById.get(node.id);
+      if (!context) continue;
+      const { ply, isBookMove, opening } = context;
+      const key = JSON.stringify([fenBefore, node.san, ply, isBookMove, opening]);
+      if (!rated.current.has(key)) rated.current.set(key, rate(fenBefore, node.san, node.fenAfter, before, after, ply, isBookMove, opening));
       const move = rated.current.get(key);
       if (move) result[node.id] = move;
     }
     return result;
     // `version` is the lines' change: the refs themselves are not state.
-  }, [tree, version]);
+  }, [tree, version, openingById]);
 
   const fen = (currentId === null ? undefined : tree.nodes.find((node) => node.id === currentId)?.fenAfter) ?? tree.startFen;
   const here = lines.current.get(fen);
@@ -144,11 +150,13 @@ export function useLiveReview(tree: EditableTree, currentId: string | null, late
   };
 }
 
-function rate(fenBefore: string, san: string, fenAfter: string, before: EngineLine[], after: EngineLine[]): ClassifiedMoveDto | null {
+function rate(fenBefore: string, san: string, fenAfter: string, before: EngineLine[], after: EngineLine[], ply: number, isBookMove: boolean, opening: OpeningResolution | null): ClassifiedMoveDto | null {
   try {
     const mover = sideToMove(fenBefore);
     return classifyLiveMove({
-      ply: 0,
+      ply,
+      isBookMove,
+      opening,
       moveSan: san,
       mover,
       fenBefore,

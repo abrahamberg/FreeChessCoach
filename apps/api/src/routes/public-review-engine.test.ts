@@ -37,6 +37,17 @@ const post = (app: FastifyInstance, fens: string[], visitor = '203.0.113.7') =>
   app.inject({ method: 'POST', url: '/api/public/review-engine', headers: { 'cf-connecting-ip': visitor }, payload: { fens, multiPv: 3 } });
 
 describe('POST /api/public/review-engine', () => {
+  test('lookup returns hits and misses without searching and validates FENs', async () => {
+    const analyzeGame = vi.fn(async (fens: string[]) => fens.map(searchedEval));
+    const app = appWith(analyzeGame);
+    const request = (fens: string[]) => app.inject({ method: 'POST', url: '/api/public/review-evals', payload: { fens, multiPv: 3 } });
+    const response = await request([START, AFTER_E4]);
+    expect(response.statusCode).toBe(200);
+    expect(response.json().evals).toEqual([expect.objectContaining({ fen: START, depth: 40, lines: [expect.objectContaining({ moveSan: 'e4' })] }), null]);
+    expect((await request(['bad fen'])).statusCode).toBe(400);
+    expect(analyzeGame).not.toHaveBeenCalled();
+  });
+
   test('answers indexed positions from the index and searches only the rest, at the review depth', async () => {
     const analyzeGame = vi.fn(async (fens: string[]) => fens.map(searchedEval));
     const response = await post(appWith(analyzeGame), [START, AFTER_E4]);
