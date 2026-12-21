@@ -95,6 +95,7 @@ export function classifyLiveMove(input: {
   /** A move the opening book knows — labelled 'book' whatever the engine
    * thinks. Live play has no per-ply book walk, so the caller says. */
   isBookMove?: boolean;
+  opening?: OpeningResolution | null;
 }): ClassifiedMove {
   const chess = new Chess(input.fenBefore);
   const applied = chess.move(input.moveSan);
@@ -122,7 +123,7 @@ export function classifyLiveMove(input: {
     featuresBefore,
     featureDelta: positionDelta(featuresBefore, featuresAfter, input.fenBefore, fenAfter),
     isBookMove: input.isBookMove ?? false,
-    opening: null,
+    opening: input.opening ?? null,
     brilliantSoundness: input.brilliantSoundness,
     isRecapture: false
   });

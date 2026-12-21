@@ -18,6 +18,13 @@ const REQUESTS_PER_VISITOR: RateLimit = { max: 120, windowMs: 60_000 };
  */
 export function registerPublicReviewEngineRoutes(app: FastifyInstance, engine: PublicReviewEngine): void {
   const requests = createFixedWindowCounter(REQUESTS_PER_VISITOR);
+  app.post('/api/public/review-evals', async (request, reply) => {
+    const retryAfter = requests.hit(visitorKey(request));
+    if (retryAfter !== null) refuseRateLimited(request, reply, retryAfter, REQUESTS_PER_VISITOR);
+    const parsed = PublicReviewEngineRequestSchema.safeParse(request.body);
+    if (!parsed.success) throw new ValidationError('Send up to 12 positions and 3 or 5 lines.');
+    return { evals: await engine.lookup(parsed.data.fens) };
+  });
   app.post('/api/public/review-engine', async (request, reply): Promise<PublicReviewEngineResponse> => {
     const visitor = visitorKey(request);
     const retryAfter = requests.hit(visitor);

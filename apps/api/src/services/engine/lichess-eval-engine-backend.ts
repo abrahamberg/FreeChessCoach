@@ -74,7 +74,7 @@ export class LichessEvalEngineBackend implements EngineBackend {
   private async lookupLeanHit(fen: string): Promise<EngineEval | null> {
     const result = await this.index.lookup(fen);
     if (!result) return null;
-    return toLeanEval(toAnalysisCore(fen, result));
+    return indexResultToEval(fen, result);
   }
 }
 
@@ -110,4 +110,9 @@ function toAnalysisCore(fen: string, result: LichessEvalLookupResult): Omit<Posi
     eval: { cp: best?.cp ?? null, mateIn: best?.mateIn ?? null },
     lines
   };
+}
+
+/** Converts an index record to the lean review shape without searching. */
+export function indexResultToEval(fen: string, result: LichessEvalLookupResult): EngineEval {
+  return toLeanEval(toAnalysisCore(fen, result));
 }

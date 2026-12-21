@@ -1,6 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { AppShell } from '../../components/AppShell.js';
-import { getSharedEngineWorker } from '../../engine/shared-engine-worker-instance.js';
 import { EngineLinesProvider } from '../live-review/engine-lines-source.js';
 import { GameReviewView } from '../review/GameReviewView.js';
 import { freeReviewEngineLines } from './browser-lines.js';
@@ -40,12 +39,6 @@ export function FreeReviewPage(): ReactNode {
   const { engines, status, choose } = useReviewEngine(link.engine);
   const { state, start, reset } = useFreeReview(engines);
   const engineLines = useMemo(() => freeReviewEngineLines(engines), [engines]);
-  // The engine is a large download the first time: start it while the visitor
-  // picks a game, unless this review is going to the server.
-  const onDevice = status.engine === 'device';
-  useEffect(() => {
-    if (onDevice) getSharedEngineWorker().preload();
-  }, [onDevice]);
   useEffect(() => {
     const input = link.pgn === null ? null : readGameInput(link.pgn);
     if (input?.ok) start(input.pgn, link.side, PASTED_ORIGIN);
@@ -80,8 +73,7 @@ export function FreeReviewPage(): ReactNode {
       <div className="page free-review" data-review-state={state.kind}>
         <h1>Free game review</h1>
         <p className="free-review__lead">
-          Every move of your game, explained in words. No account and nothing saved: the engine runs in your browser, or on our server when your
-          device is slow.
+          Every move of your game, explained in words. No account and nothing saved: known positions come from our index, and remaining positions are analyzed on your device or our server.
         </p>
         {state.kind === 'reviewing' ? (
           <>

@@ -5,7 +5,7 @@ import { RateLimitError, ValidationError } from '../../lib/errors.js';
 import type { RateLimit } from '../../lib/fixed-window-counter.js';
 import { createPositionBudget, type PositionBudget } from '../../lib/position-budget.js';
 import type { EngineBackend, EngineBackendAnalyzeOptions } from './engine-backend.js';
-import { LichessEvalEngineBackend } from './lichess-eval-engine-backend.js';
+import { indexResultToEval, LichessEvalEngineBackend } from './lichess-eval-engine-backend.js';
 import type { LichessEvalReader } from './lichess-eval-index.js';
 import { NativeEngineBackend } from './native-engine-backend.js';
 import type { ResolveEngineBackendOptions } from './resolve-engine-backend.js';
@@ -47,6 +47,7 @@ export class PublicEngineRefusedError extends RateLimitError {
 
 export interface PublicReviewEngine {
   analyze(visitor: string, fens: string[], multiPv: number): Promise<PublicReviewEngineResponse>;
+  lookup(fens: string[]): Promise<(EngineEval | null)[]>;
 }
 
 /**
@@ -62,6 +63,13 @@ export function createPublicReviewEngine(
 ): PublicReviewEngine {
   const guard = new SearchGuard(native, limits);
   return {
+    async lookup(fens) {
+      assertFens(fens);
+      return Promise.all(fens.map(async (fen, ply) => {
+        const hit = await index?.lookup(fen);
+        return hit ? { ...indexResultToEval(fen, hit), ply } : null;
+      }));
+    },
     async analyze(visitor, fens, multiPv) {
       assertFens(fens);
       const searched = guard.forVisitor(visitor);

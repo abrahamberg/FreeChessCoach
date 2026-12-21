@@ -27,6 +27,18 @@ describe('choosing the free review engine', () => {
     expect(initialReviewEngine('device', 'server', { mobile: true })).toEqual({ engine: 'device', reason: 'link' });
   });
 
+  test('device reviews use cached positions and search only misses in order', async () => {
+    const device = vi.fn(async (fens: string[]) => evalsOf(fens));
+    const lookup = vi.fn(async (fens: string[]) => fens.map((fen, ply) => fen === 'b' ? null : { ...evalsOf([fen])[0]!, ply, depth: 40 }));
+    const engines = new ReviewEngineSwitch({ engine: 'device', reason: 'chosen' }, { device, server: vi.fn(), lookup });
+    const evals = await engines.analyze(['a', 'b', 'c'], 3);
+    expect(device).toHaveBeenCalledWith(['b'], 3);
+    expect(evals.map(({ fen, ply, depth }) => [fen, ply, depth])).toEqual([['a', 0, 40], ['b', 1, 12], ['c', 2, 40]]);
+    device.mockClear();
+    await engines.analyze(['a', 'c'], 3);
+    expect(device).not.toHaveBeenCalled();
+  });
+
   test('a device measured slow moves the rest of the review to the server', async () => {
     const { engines, device, server } = setup(undefined, SLOW_MS_PER_POSITION + 500);
     await engines.analyze(SIX, 3); // the first batch includes starting the engine
