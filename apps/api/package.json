@@ -28,15 +28,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.126",
-    "@ai-sdk/openai": "^4.0.142",
+    "@ai-sdk/anthropic": "^4.0.129",
+    "@ai-sdk/openai": "^4.0.145",
     "@ai-sdk/provider": "^4.0.43",
     "@fastify/websocket": "^11.3.8",
     "@freechesscoach/chess-analysis": "0.0.1",
     "@freechesscoach/game-sources": "0.0.1",
     "@freechesscoach/prompts": "0.0.1",
     "@freechesscoach/shared": "0.0.1",
-    "ai": "^7.1.16",
+    "ai": "^7.1.21",
     "fastify": "^5.12.10",
     "fastify-plugin": "^6.0.1",
     "graphile-worker": "^0.18.1",
@@ -46,7 +46,7 @@
     "undici": "^8.14.1"
   },
   "devDependencies": {
-    "@testcontainers/postgresql": "^12.2.3",
+    "@testcontainers/postgresql": "^12.2.4",
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
     "@types/ws": "^8.18.2",
